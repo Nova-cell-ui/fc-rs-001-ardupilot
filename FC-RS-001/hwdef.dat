@@ -135,3 +135,8 @@ define HAL_OS_FATFS_IO 1
 
 # Enable external compasses
 define ALLOW_ARM_NO_COMPASS
+
+
+# Flash storage for parameters
+define STORAGE_FLASH_PAGE 1
+define HAL_STORAGE_SIZE 16384
