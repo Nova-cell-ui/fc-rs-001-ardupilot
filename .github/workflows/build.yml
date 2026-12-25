@@ -1,0 +1,45 @@
+name: Build ArduPilot for FC-RS-001
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout board config
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi python3-pip python3-dev ccache
+          pip3 install empy==3.3.4 pexpect future intelhex pymavlink
+
+      - name: Clone ArduPilot (Copter-4.5)
+        run: |
+          git clone --depth 1 --branch Copter-4.5 --recurse-submodules --shallow-submodules https://github.com/ArduPilot/ardupilot.git
+
+      - name: Copy FC-RS-001 hwdef into ArduPilot
+        run: |
+          cp -r FC-RS-001 ardupilot/libraries/AP_HAL_ChibiOS/hwdef/FC-RS-001
+
+      - name: Build bootloader
+        working-directory: ardupilot
+        run: |
+          ./Tools/scripts/build_bootloaders.py FC-RS-001
+
+      - name: Build ArduCopter firmware
+        working-directory: ardupilot
+        run: |
+          ./waf configure --board FC-RS-001
+          ./waf copter
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: FC-RS-001-ArduCopter-firmware
+          path: |
+            ardupilot/build/FC-RS-001/bin/arducopter_with_bl.hex
+            ardupilot/build/FC-RS-001/bin/arducopter.apj
